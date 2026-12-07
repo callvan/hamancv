@@ -14,10 +14,6 @@
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
   <meta name="format-detection" content="telephone=yes" />
 
-  <!-- 네이버 서치어드바이저 / 구글 서치 콘솔 소유권 확인 태그 (발급받은 코드로 교체하여 사용) -->
-  <!-- <meta name="naver-site-verification" content="여기에_네이버_소유확인_코드_입력" /> -->
-  <!-- <meta name="google-site-verification" content="여기에_구글_소유확인_코드_입력" /> -->
-
   <!-- Open Graph (카카오톡 · 네이버 블로그 · SNS 공유 최적화) -->
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="ko_KR" />
@@ -700,7 +696,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <!-- 좌측 입력 폼 (7 columns) -->
-          <form id="reservationForm" class="lg:col-span-7 rounded-2xl bg-slateNavy border border-white/[0.08] p-6 sm:p-8 shadow-luxury space-y-5" onsubmit="return false;">
+          <form id="reservationForm" class="lg:col-span-7 rounded-2xl bg-slateNavy border border-white/[0.08] p-6 sm:p-8 shadow-luxury space-y-5" novalidate>
             <!-- 서비스 유형 & 함안 권역 -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -778,6 +774,14 @@
                 <input type="text" id="detailAddress" placeholder="예: 칠서산단 ○○테크 정문" data-i18n-placeholder="phAddress" class="w-full rounded-xl bg-obsidian border border-white/15 focus:border-champagne focus:outline-none px-4 py-3 text-sm text-ivory placeholder:text-coolGrey/50" />
               </div>
             </div>
+
+            <!-- 폼 전송: 예약 문의 문자 완성 → 문자 앱 연결 -->
+            <button type="submit" class="w-full flex items-center justify-center gap-2.5 px-5 py-4 rounded-xl bg-champagne hover:bg-champagneLight text-obsidian font-semibold text-sm sm:text-base transition-all shadow-goldGlow">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span data-i18n="btnSubmitReserve">이 내용으로 문자 예약 보내기</span>
+            </button>
           </form>
 
           <!-- 우측 실시간 예약 메시지 프리뷰 & 전송 액션 (5 columns) -->
@@ -1196,6 +1200,8 @@
           mobKakao: '카톡 상담',
           toastCopied: '예약 내용이 복사되었습니다.',
           toastKakao: '예약 내용이 복사되었습니다. 카카오톡 채팅창에 붙여넣기 해주세요.',
+          btnSubmitReserve: '이 내용으로 문자 예약 보내기',
+          toastPcGuide: '예약 내용이 복사되었습니다. PC에서는 문자 앱이 열리지 않으니 010-5196-8204로 문자 또는 전화로 보내 주세요.',
           msgHeader: '[함안콜밴 VIP 예약 문의]',
           msgService: '• 서비스',
           msgArea: '• 지역',
@@ -1357,6 +1363,8 @@
           mobKakao: 'カカオ相談',
           toastCopied: '予約内容をコピーしました。',
           toastKakao: '予約内容をコピーしました。カカオトークに貼り付けて送信してください。',
+          btnSubmitReserve: 'この内容でSMS予約を送信',
+          toastPcGuide: '予約内容をコピーしました。PCではSMSアプリが開かないため、+82-10-5196-8204 までSMSまたはお電話でお送りください。',
           msgHeader: '[咸安VIPコールバン 予約お問い合わせ]',
           msgService: '• サービス',
           msgArea: '• エリア',
@@ -1518,6 +1526,8 @@
           mobKakao: 'KakaoTalk',
           toastCopied: 'Reservation summary copied to clipboard.',
           toastKakao: 'Copied! Please paste the summary into the KakaoTalk chat.',
+          btnSubmitReserve: 'Send this reservation by SMS',
+          toastPcGuide: 'Your reservation text has been copied. On a PC no SMS app opens, so please send it to +82-10-5196-8204 by text or call.',
           msgHeader: '[Haman VIP Call Van Reservation]',
           msgService: '• Service',
           msgArea: '• Area',
@@ -1743,6 +1753,36 @@
           }, 450);
         } catch (err) {
           console.error('Kakao open error:', err);
+        }
+      });
+
+      // 폼 전송: 입력값으로 예약 문의 문자를 완성해 문자 앱으로 연결
+      document.getElementById('reservationForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        try {
+          const msg = buildReservationMessage();
+          copyTextSafely(msg);
+
+          const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+          const separator = isIOS ? '&' : '?';
+          const smsUrl = `sms:01051968204${separator}body=${encodeURIComponent(msg)}`;
+
+          // 문자 앱이 없는 PC 등에서는 복사된 내용을 안내 (실패 대비)
+          const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+          if (isMobile) {
+            showToast(translations[currentLang].toastCopied);
+          } else {
+            alert(translations[currentLang].toastPcGuide);
+          }
+
+          window.location.href = smsUrl;
+
+          e.target.reset();
+          setDefaultDate();
+          buildReservationMessage();
+        } catch (err) {
+          console.error('Form submit error:', err);
+          alert(translations[currentLang].toastPcGuide);
         }
       });
 
